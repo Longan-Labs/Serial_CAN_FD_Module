@@ -38,8 +38,8 @@ void setup()
 {
     Serial.begin(115200);
     uart_init(9600);
-    can_speed_20(5000000);           // set can bus baudrate to 500k
-    // can_speed_fd(5000000, 10000000)           // set can bus baudrate to 500k-1M
+    can_speed_20(500000);           // set can bus baudrate to 500k
+    // can_speed_fd(500000, 1000000);           // set can bus baudrate to 500k-1M
     
     // There are 4 Mask&Filt for this module, only accept id from 0x01~0x04
     set_mask_filt(0, 0, 0x7ff, 0x01);
@@ -53,7 +53,7 @@ unsigned char __ext = 0;
 unsigned char __rtr = 0;
 unsigned char __fdf = 0;
 unsigned char __len = 0;
-unsigned char __dta[8];
+unsigned char __dta[64];
 
 void loop()
 {

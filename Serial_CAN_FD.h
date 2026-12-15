@@ -18,6 +18,7 @@ void dtaProcess(int len, unsigned char *dta);
 void can_speed_fd(unsigned long speed_20, unsigned long speed_fd);
 void can_speed_20(unsigned long speed_20);
 void can_send(unsigned long id, unsigned char ext, unsigned char rtr, unsigned char fdf, unsigned char len, unsigned char *dta);
+// Provide space for 64 payload bytes when CAN FD frames are possible.
 int read_can(unsigned long *id, unsigned char *ext, unsigned char *rtr, unsigned char *fdf, unsigned char *len, unsigned char *dta);
 void set_mask_filt(unsigned char num, unsigned char ext, unsigned long mask, unsigned long filt);
 void set_baudrate(unsigned long __baud);

@@ -65,6 +65,7 @@ unsigned char checkCRC(unsigned char *str)
 
 void can_send(unsigned long id, unsigned char ext, unsigned char rtr, unsigned char fdf, unsigned char len, unsigned char *dta)
 {
+    if (len > 64 || (!fdf && len > 8) || (len && !dta)) return;
     unsigned char str[80];
     str[0] = 0xAA;
     str[1] = len+9;
@@ -116,7 +117,7 @@ void can_speed_20(unsigned long speed_20)
 
 void strProcess(int num)
 {
-    if(dtaLen >= num)
+    if(num > 0 && dtaLen >= num)
     {
         unsigned char __str[500];
         memcpy(__str, dtaCan, dtaLen);
@@ -155,7 +156,7 @@ void checkData()
 
 void serialProcess()
 {
-    while(uart_available())
+    while(dtaLen < (int)sizeof(dtaCan) && uart_available())
     {
         dtaCan[dtaLen++] = uart_read();
         //Serial.write(dtaCan[dtaLen-1]);
@@ -178,50 +179,44 @@ void dtaProcess(int len, unsigned char *dta)
 int read_can(unsigned long *id, unsigned char *ext, unsigned char *rtr, unsigned char *fdf, unsigned char *len, unsigned char *dta)
 {
     serialProcess();
-    
-    if(dtaLen == 0)return 0;
-    int __len = 0;
-    unsigned char __dta[100];
-    int i=0;
-
-    for(i=0; i<dtaLen; i++)
+    while (dtaLen > 0)
     {
-        if(dtaCan[0] != 0xAA)
+        if (dtaCan[0] != 0xAA)
         {
             strProcess(1);
+            continue;
         }
-        else break;
-    }
-
-    if(dtaLen>2)
-    {
-        if(dtaLen >= (dtaCan[1]+4))
+        if (dtaLen < 2) return 0;
+        const int frameSize = dtaCan[1] + 4;
+        if (frameSize > (int)sizeof(dtaCan))
         {
-  
-            __len = dtaLen;
-            memcpy(__dta, dtaCan, __len);
-
-            strProcess(__len);
-  
-            int __crc = checkCRC(__dta);
-            if(__crc)
-            {
-                *id = char2long(&__dta[3]);
-                *ext = __dta[7];
-                *rtr = __dta[8];
-                *fdf = __dta[9];
-                *len = __dta[10];
-                
-                for(int i=0; i<*len; i++)
-                {
-                    dta[i] = __dta[11+i];
-                }
-                return 1;
-            }
-            else return 0;
+            strProcess(1);
+            continue;
         }
+        if (dtaLen < frameSize) return 0;
+        if (!checkCRC(dtaCan))
+        {
+            strProcess(1);
+            continue;
+        }
+        // Nine header bytes precede the payload inside the CRC-protected body.
+        // Do not interpret a short response or the CRC as CAN data.
+        if (dtaCan[1] < 9 || dtaCan[10] > 64 || dtaCan[1] != 9 + dtaCan[10]
+            || (!dtaCan[9] && dtaCan[10] > 8))
+        {
+            strProcess(frameSize);
+            continue;
+        }
+
+        *id = char2long(&dtaCan[3]);
+        *ext = dtaCan[7];
+        *rtr = dtaCan[8];
+        *fdf = dtaCan[9];
+        *len = dtaCan[10];
+        memcpy(dta, &dtaCan[11], *len);
+        strProcess(frameSize);
+        return 1;
     }
-    
     return 0;
 }
 
