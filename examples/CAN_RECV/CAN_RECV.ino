@@ -36,7 +36,7 @@ void setup()
 {
     Serial.begin(115200);
     uart_init(9600);
-    can_speed_20(5000000);                   // set can bus baudrate to 500k
+    can_speed_20(500000);                   // set can bus baudrate to 500k
 }
 
 unsigned long __id = 0;
@@ -44,7 +44,7 @@ unsigned char __ext = 0;
 unsigned char __rtr = 0;
 unsigned char __fdf = 0;
 unsigned char __len = 0;
-unsigned char __dta[8];
+unsigned char __dta[64];
 
 
 void loop()

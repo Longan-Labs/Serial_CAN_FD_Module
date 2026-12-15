@@ -35,7 +35,6 @@ void setup()
 {
     Serial.begin(115200);
     uart_init(9600);
-    can_speed_20(5000000);              // set can bus baudrate to 500k
     can_speed_fd(500000, 1000000);      // set can bus baudrate to 500k-1M
 }
 
